@@ -1,0 +1,40 @@
+name: Build GymPro APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download and extract Android project
+        run: |
+          curl -L --fail --silent --show-error \
+            https://raw.githubusercontent.com/sagarhub2/GymPro/main/GymPro-project.zip \
+            -o /tmp/GymPro-project.zip
+          mkdir /tmp/gympro-src
+          unzip -q /tmp/GymPro-project.zip -d /tmp/gympro-src
+          cp -a /tmp/gympro-src/. .
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GymPro-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
